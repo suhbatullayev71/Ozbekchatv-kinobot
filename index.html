@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>O'zbekcha TV - Katalog</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        * { 
+            box-sizing: border-box; 
+            margin: 0; 
+            padding: 0; 
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; 
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        body { 
+            background: radial-gradient(circle at top right, #1a1a2e 0%, #000000 60%);
+            color: #ffffff; 
+            min-height: 100vh; 
+            padding: 20px 16px; 
+            overflow-x: hidden; 
+            position: relative;
+        }
+
+        body::before {
+            content: '';
+            position: absolute;
+            top: -10%;
+            right: -10%;
+            width: 300px;
+            height: 300px;
+            background: rgba(100, 100, 255, 0.15);
+            filter: blur(100px);
+            border-radius: 50%;
+            z-index: -1;
+        }
+
+        h1 { 
+            font-size: 28px; 
+            font-weight: 800; 
+            margin-bottom: 16px; 
+            background: linear-gradient(135deg, #ffffff, #a0a0a0);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: -0.5px;
+        }
+
+        .search-container {
+            position: relative;
+            margin-bottom: 24px;
+        }
+
+        .search-input {
+            width: 100%;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 16px;
+            padding: 14px 16px 14px 44px;
+            color: #fff;
+            font-size: 16px;
+            outline: none;
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+        }
+
+        .search-input:focus {
+            background: rgba(255, 255, 255, 0.12);
+            border-color: rgba(255, 255, 255, 0.2);
+            box-shadow: 0 0 0 4px rgba(255,255,255,0.05);
+        }
+
+        .search-input::placeholder {
+            color: #888;
+        }
+
+        .search-icon {
+            position: absolute;
+            left: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #888;
+        }
+
+        .list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .card { 
+            background: rgba(255, 255, 255, 0.06); 
+            border: 1px solid rgba(255, 255, 255, 0.1); 
+            border-radius: 18px; 
+            padding: 16px;
+            display: flex; 
+            justify-content: space-between;
+            align-items: center;
+            backdrop-filter: blur(25px); 
+            -webkit-backdrop-filter: blur(25px); 
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.3); 
+            transition: transform 0.2s ease, background 0.2s ease; 
+        }
+
+        .card:active { 
+            transform: scale(0.97); 
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .card-info {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .movie-title { 
+            font-size: 16px; 
+            font-weight: 600; 
+            color: #fff;
+            letter-spacing: 0.2px;
+        }
+
+        .code-badge { 
+            font-size: 13px; 
+            color: rgba(255, 255, 255, 0.5); 
+            font-weight: 500;
+        }
+
+        .btn { 
+            background: #ffffff; 
+            color: #000000; 
+            border: none; 
+            padding: 10px 16px; 
+            border-radius: 12px; 
+            font-size: 14px; 
+            font-weight: 700; 
+            cursor: pointer; 
+            transition: all 0.2s; 
+            display: flex; 
+            align-items: center; 
+            justify-content: center;
+            white-space: nowrap;
+            box-shadow: 0 4px 15px rgba(255,255,255,0.1);
+        }
+
+        .btn:active { 
+            background: #e0e0e0;
+            transform: scale(0.95);
+        }
+
+        .no-result {
+            display: none;
+            text-align: center;
+            color: #888;
+            margin-top: 40px;
+            font-size: 15px;
+        }
+
+        .toast { 
+            position: fixed; 
+            bottom: 30px; 
+            left: 50%; 
+            transform: translateX(-50%) translateY(20px); 
+            background: rgba(255, 255, 255, 0.15); 
+            backdrop-filter: blur(20px); 
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            padding: 12px 24px; 
+            border-radius: 30px; 
+            font-size: 14px; 
+            font-weight: 600; 
+            color: #fff;
+            opacity: 0; 
+            transition: all 0.3s ease; 
+            pointer-events: none; 
+            z-index: 1000; 
+            box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+        }
+
+        .toast.show { 
+            opacity: 1; 
+            transform: translateX(-50%) translateY(0); 
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Kinolaringiz 🍿</h1>
+
+    <div class="search-container">
+        <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+        <input type="text" id="searchInput" class="search-input" placeholder="Kino qidirish..." onkeyup="filterMovies()">
+    </div>
+
+    <div class="list" id="movieList">
+        
+        <div class="card movie-card">
+            <div class="card-info">
+                <div class="movie-title">Shang-chi</div>
+                <div class="code-badge">Kod: 6</div>
+            </div>
+            <button class="btn" onclick="copyAndSendCode('6')">Nusxalash</button>
+        </div>
+
+        <div class="card movie-card">
+            <div class="card-info">
+                <div class="movie-title">Maktabga qaytgan bezori</div>
+                <div class="code-badge">Kod: 2</div>
+            </div>
+            <button class="btn" onclick="copyAndSendCode('2')">Nusxalash</button>
+        </div>
+
+        <div class="card movie-card">
+            <div class="card-info">
+                <div class="movie-title">Avatar 3 Olov va kul</div>
+                <div class="code-badge">Kod: 19</div>
+            </div>
+            <button class="btn" onclick="copyAndSendCode('19')">Nusxalash</button>
+        </div>
+
+        <div class="card movie-card">
+            <div class="card-info">
+                <div class="movie-title">Out strit kochasi oxiri</div>
+                <div class="code-badge">Kod: 18</div>
+            </div>
+            <button class="btn" onclick="copyAndSendCode('18')">Nusxalash</button>
+        </div>
+
+        <div class="card movie-card">
+            <div class="card-info">
+                <div class="movie-title">Godzilla King Konga qarshi</div>
+                <div class="code-badge">Kod: 17</div>
+            </div>
+            <button class="btn" onclick="copyAndSendCode('17')">Nusxalash</button>
+        </div>
+
+        <div class="card movie-card">
+            <div class="card-info">
+                <div class="movie-title">KINO_NOMI</div>
+                <div class="code-badge">Kod: KINO_KODI</div>
+            </div>
+            <button class="btn" onclick="copyAndSendCode('KINO_KODI')">Nusxalash</button>
+        </div>
+
+        <div class="card movie-card">
+            <div class="card-info">
+                <div class="movie-title">KINO_NOMI</div>
+                <div class="code-badge">Kod: KINO_KODI</div>
+            </div>
+            <button class="btn" onclick="copyAndSendCode('KINO_KODI')">Nusxalash</button>
+        </div>
+
+        <div class="card movie-card">
+            <div class="card-info">
+                <div class="movie-title">KINO_NOMI</div>
+                <div class="code-badge">Kod: KINO_KODI</div>
+            </div>
+            <button class="btn" onclick="copyAndSendCode('KINO_KODI')">Nusxalash</button>
+        </div>
+
+        <div id="noResult" class="no-result">Hech narsa topilmadi 😔</div>
+    </div>
+
+    <div id="toast" class="toast">Nusxalandi!</div>
+
+    <script>
+        let tg = window.Telegram.WebApp;
+        tg.ready(); 
+        tg.expand(); 
+        tg.setHeaderColor('#000000'); 
+
+        function copyAndSendCode(code) {
+            navigator.clipboard.writeText(code).then(() => {
+                const toast = document.getElementById('toast');
+                toast.textContent = `Kod nusxalandi: ${code}`;
+                toast.classList.add('show');
+                tg.HapticFeedback.notificationOccurred('success');
+                tg.sendData(code); 
+                
+                setTimeout(() => { toast.classList.remove('show'); }, 1500);
+                setTimeout(() => { tg.close(); }, 2000);
+            }).catch(err => { 
+                console.error('Xatolik: ', err); 
+            });
+        }
+
+        function filterMovies() {
+            const input = document.getElementById('searchInput').value.toLowerCase();
+            const cards = document.querySelectorAll('.movie-card');
+            const noResult = document.getElementById('noResult');
+            let hasVisible = false;
+
+            cards.forEach(card => {
+                const title = card.querySelector('.movie-title').textContent.toLowerCase();
+                if (title.includes(input)) {
+                    card.style.display = 'flex';
+                    hasVisible = true;
+                } else {
+                    card.style.display = 'none';
+                }
+            });
+
+            if (hasVisible) {
+                noResult.style.display = 'none';
+            } else {
+                noResult.style.display = 'block';
+            }
+        }
+    </script>
+</body>
+</html>
